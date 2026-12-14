@@ -1,0 +1,21 @@
+Portl bundles the following third-party software.
+
+dnstt
+-----
+The DNS tunnel client and its Go dependencies.
+License: CC0 1.0 Universal (public domain dedication).
+Source: https://www.bamsoftware.com/git/dnstt.git
+Pinned commit: 0c5c52a57d899c05428c116898941761a2ed83c2 (v1.20260501.0)
+
+hev-socks5-tunnel
+-----------------
+The userspace TCP/IP stack and SOCKS5 client.
+Copyright (c) 2022 hev
+License: MIT
+Source: https://github.com/heiher/hev-socks5-tunnel
+Pinned commit: 74a76b9eca60f34b72f333f8664d353a0c9adf20
+
+Go standard library and Go module dependencies are licensed under their respective
+licenses. See the module cache or upstream repositories for details.
+
+Portl itself is licensed under the Apache License 2.0; see LICENSE.

@@ -1,0 +1,23 @@
+# Build output and caches
+build/
+.cache/
+.gradle/
+.kotlin/
+.cxx/
+local.properties
+
+# Generated native libraries
+app/src/main/jniLibs/
+
+# IDEs and OS files
+.idea/
+*.iml
+.DS_Store
+
+# Signing keys never belong in the repo
+*.jks
+*.keystore
+*.p12
+
+# Screenshot test images are rendered locally, not kept in the repo
+app/src/screenshotTestDefaultDebug/

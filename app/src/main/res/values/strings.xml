@@ -1,0 +1,210 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources xmlns:tools="http://schemas.android.com/tools">
+    <string name="app_name">Portl</string>
+
+    <!-- Common actions -->
+    <string name="back">Back</string>
+    <string name="cancel">Cancel</string>
+    <string name="save">Save</string>
+    <string name="delete">Delete</string>
+    <string name="logs">Logs</string>
+    <string name="settings">Settings</string>
+    <string name="about">About</string>
+    <string name="apps">Apps</string>
+    <string name="retry">Retry</string>
+    <string name="disconnect">Disconnect</string>
+    <string name="add_server">Add server</string>
+    <string name="edit_server">Edit server</string>
+
+    <!-- Home -->
+    <string name="status_connecting">Connecting…</string>
+    <string name="status_disconnected">Disconnected</string>
+    <string name="status_disconnecting">Disconnecting…</string>
+
+    <!-- Profile form -->
+    <string name="field_name">Name</string>
+    <string name="hint_name">Home</string>
+    <string name="field_domain">Tunnel domain</string>
+    <string name="hint_domain">t.example.com</string>
+    <string name="field_public_key">Server public key</string>
+    <string name="hint_public_key">The 64-character key from your server</string>
+    <string name="label_transport">Transport</string>
+    <string name="transport_udp">UDP</string>
+    <string name="transport_dot">DoT</string>
+    <string name="transport_doh">DoH</string>
+    <string name="transport_udp_help">Fastest, but easy to block, and the network can see your DNS lookups.</string>
+    <string name="transport_dot_help">Encrypted. Some networks block it.</string>
+    <string name="transport_doh_help">Encrypted and looks like normal web traffic. Hardest to block, but usually the slowest.</string>
+    <string name="label_resolver">DNS server</string>
+    <string name="use_network_dns">Use this network\'s DNS server</string>
+    <string name="use_network_dns_summary">Portl asks the DNS server of whatever Wi-Fi or mobile network you\'re on. On planes and hotel Wi-Fi, this is often the only option that works.</string>
+    <string name="transport_udp_network">UDP via network DNS</string>
+    <string name="error_no_network_dns">This network didn\'t give Portl a DNS server to use.</string>
+    <string name="delete_server">Delete server</string>
+    <string name="delete_server_title">Delete %1$s?</string>
+    <string name="delete_server_body">This removes the server from Portl on this device. The server itself keeps running.</string>
+
+    <string name="error_name_missing">Enter a name.</string>
+    <string name="error_domain_missing">Enter the tunnel domain.</string>
+    <string name="error_domain_invalid">Enter just the domain, like t.example.com, without https://.</string>
+    <string name="error_domain_too_long">Use a tunnel domain of 101 characters or fewer.</string>
+    <string name="error_key_missing">Enter your server\'s public key.</string>
+    <string name="error_key_invalid">The key should be 64 characters, using only 0 to 9 and a to f.</string>
+    <string name="error_resolver_missing">Enter a DNS server.</string>
+    <string name="error_resolver_invalid">Use an address and port, like 1.1.1.1:53. For DoH, use an https:// address.</string>
+    <string name="error_only_no_apps">Select at least one app.</string>
+
+    <!-- VPN service -->
+    <string name="notification_channel">Connection status</string>
+    <string name="notification_connecting">Connecting to %1$s</string>
+    <string name="notification_connected">Connected to %1$s</string>
+    <string name="error_bad_request">Couldn\'t connect. Open Portl and try again.</string>
+    <string name="error_permission_revoked">Portl needs VPN permission. Tap Connect and allow it.</string>
+    <string name="error_only_missing">None of the apps you picked are installed.</string>
+    <string name="error_dnstt_start">The tunnel couldn\'t start.</string>
+    <string name="error_dnstt_listen">The tunnel started but isn\'t accepting connections.</string>
+    <string name="error_dnstt_exited">The tunnel stopped.</string>
+    <string name="error_handshake">Your server didn\'t answer. Check the tunnel domain, key, and DNS server, or run Diagnostics.</string>
+    <string name="error_tun">Android couldn\'t set up the VPN. Try again.</string>
+    <string name="error_hev_start">Couldn\'t send app traffic into the tunnel.</string>
+    <string name="error_unsupported_device">This device can\'t run Portl\'s tunnel.</string>
+    <string name="error_revoked">Another VPN app or Android turned off Portl\'s VPN.</string>
+    <string name="error_unexpected">The tunnel stopped unexpectedly. Connect again.</string>
+    <string name="error_data_read">Couldn\'t read your saved server.</string>
+    <string name="error_start_service">Couldn\'t start the VPN. Try again.</string>
+    <string name="error_config">Couldn\'t save the tunnel settings on this device.</string>
+    <string name="error_save">Couldn\'t save the server. Try again.</string>
+    <string name="error_delete">Couldn\'t delete the server. Try again.</string>
+
+    <!-- Settings -->
+    <string name="settings_placeholder">Choose a setting.</string>
+    <string name="about_summary">Version and licenses</string>
+
+    <!-- Per-app routing -->
+    <string name="apps_intro">Choose which apps go through the tunnel. The tunnel carries TCP only, so apps that rely on UDP, such as many voice and video calls, may not work through it.</string>
+    <string name="routing_all">All apps</string>
+    <string name="routing_only">Only selected apps</string>
+    <string name="routing_except">All except selected apps</string>
+    <string name="routing_all_hint">Every app uses the tunnel, except Portl itself.</string>
+    <string name="routing_only_hint">Only the apps you select use the tunnel.</string>
+    <string name="routing_except_hint">Every app except the ones you select uses the tunnel.</string>
+    <string name="selected_apps">Selected apps (%1$d)</string>
+    <string name="search_apps">Search apps</string>
+    <string name="apps_loading">Loading apps…</string>
+    <string name="apps_empty">No apps found.</string>
+    <string name="apps_load_failed">Couldn\'t load your apps.</string>
+    <string name="apps_no_match">No apps match your search.</string>
+    <string name="app_not_listed">Not in the app list. Uncheck to remove.</string>
+    <string name="apps_note">Portl itself always stays outside the tunnel.</string>
+
+    <!-- Logs -->
+    <string name="logs_empty">Nothing logged yet.</string>
+    <string name="copy_logs">Copy log</string>
+    <string name="clear_logs">Clear log</string>
+    <string name="logs_copied">Log copied.</string>
+    <string name="logs_cleared">Log cleared.</string>
+
+    <!-- About -->
+    <string name="version">Version</string>
+    <string name="version_name">%1$s (%2$d)</string>
+    <string name="license">License</string>
+    <string name="license_body">Apache License 2.0. Includes dnstt and hev-socks5-tunnel under their own licenses.</string>
+    <string name="links">Links</string>
+    <string name="link_dnstt">dnstt</string>
+    <string name="link_hev">hev-socks5-tunnel</string>
+    <string name="diagnostics">Diagnostics</string>
+    <string name="report_problem">Report a problem</string>
+    <string name="diagnostics_body">Copies your app version, device, connection state, app choices, and recent log lines, to paste into a bug report. It never includes your tunnel domain, key, DNS server, or browsing.</string>
+    <string name="copy_diagnostics">Copy report details</string>
+    <string name="diagnostics_copied">Report details copied.</string>
+
+    <string name="status_reconnecting">Reconnecting. Apps stay offline for now.</string>
+    <string name="status_waiting_network">Waiting for a network. Apps stay offline.</string>
+    <string name="vpn_settings">VPN settings</string>
+    <string name="discard_changes">Discard changes?</string>
+    <string name="discard_changes_body">Your unsaved changes will be lost.</string>
+    <string name="discard">Discard</string>
+    <string name="pending_changes">Your changes apply when you reconnect.</string>
+    <string name="reconnect">Reconnect</string>
+    <string name="view_logs">View logs</string>
+    <string name="error_local_permission">To use a DNS server on your local network, allow Portl local network access in Android settings, then try again.</string>
+    <string name="error_routing_save">Couldn\'t save your app choices. Try again.</string>
+    <string name="error_always_on_profile">Add a server before turning on Always-on VPN.</string>
+    <string name="server">Server</string>
+    <string name="server_summary">Tunnel domain, key, and DNS server</string>
+    <string name="logs_summary">See what happened while connecting</string>
+    <string name="connect">Connect</string>
+    <string name="connected">Connected</string>
+    <string name="setup_prompt">Add a server to get started</string>
+    <string name="only_count">Only selected apps (%1$d)</string>
+    <string name="except_count">All except selected apps (%1$d)</string>
+    <string name="session">Session</string>
+    <string name="downloaded">Downloaded</string>
+    <string name="uploaded">Uploaded</string>
+    <string name="received">Packets received</string>
+    <string name="sent">Packets sent</string>
+    <string name="health">Connection</string>
+    <string name="check_age">Last checked</string>
+    <string name="retries">Reconnect attempts</string>
+    <string name="traffic">Traffic</string>
+    <string name="last_session">Last session</string>
+    <string name="speed">Speed</string>
+    <string name="packets">Packets</string>
+    <string name="download">Download</string>
+    <string name="upload">Upload</string>
+    <string name="per_second">%1$s/s</string>
+    <string name="packets_per_second">%1$,d pkt/s</string>
+    <string name="chart_description">Traffic over the last minute. Download %1$s, upload %2$s.</string>
+    <string name="minute_ago">1 min ago</string>
+    <string name="now">Now</string>
+    <string name="time_ago">%1$s ago</string>
+    <string name="not_yet">Not yet</string>
+    <string name="connected_for">for %1$s</string>
+    <string name="end">End</string>
+
+    <string name="diag_blocked">No reply in 5 seconds. Likely blocked.</string>
+    <string name="diag_faked">The network blocks or changes these lookups</string>
+    <string name="diag_not_reached">Got a reply, but not from your server</string>
+    <string name="diag_secure_blocked">Couldn\'t connect securely. Encrypted DNS may be blocked.</string>
+    <string name="diag_no_network">No network</string>
+    <string name="diag_wifi">Wi-Fi</string>
+    <string name="diag_cellular">Mobile data</string>
+    <string name="diag_ethernet">Ethernet</string>
+    <string name="diag_other_network">Connected</string>
+    <string name="diag_works_without_tunnel">Working</string>
+    <string name="diag_sign_in_page">Blocked by a sign-in or payment page</string>
+    <string name="diag_no_internet">No internet access</string>
+    <string name="diag_add_server">Add a server first</string>
+    <string name="diag_connect_first">Connect to run this check</string>
+    <string name="diag_millis">%1$d ms</string>
+    <string name="diag_millis_server">%2$d ms via %1$s</string>
+    <string name="diag_handshake_ok">Your server answered</string>
+    <string name="diag_handshake_failed">Your server didn\'t answer through the tunnel</string>
+    <string name="diag_needs_handshake">Skipped because the connection failed</string>
+    <string name="diag_web_failed">The test page didn\'t load</string>
+    <string name="diagnostics_summary">Check what this network allows</string>
+    <string name="diagnostics_help">Finds out what this network lets through and which ways of reaching your server work. Tap Use on one that works to switch to it. Your tunnel domain and key never appear here.</string>
+    <string name="diag_run">Run checks</string>
+    <string name="diag_running">Checking…</string>
+    <string name="diag_run_again">Run again</string>
+    <string name="diag_section_network">This network</string>
+    <string name="diag_section_routes">Routes to your server</string>
+    <string name="diag_section_tunnel">Through the tunnel</string>
+    <string name="diag_check_network">Network</string>
+    <string name="diag_check_internet">Internet without the tunnel</string>
+    <string name="diag_check_network_dns">This network\'s DNS server</string>
+    <string name="diag_check_cloudflare">Cloudflare, plain UDP</string>
+    <string name="diag_check_dot">Cloudflare, DNS over TLS</string>
+    <string name="diag_check_doh">Cloudflare, DNS over HTTPS</string>
+    <string name="diag_check_saved">Your current setting</string>
+    <string name="diag_check_handshake">Connect to your server</string>
+    <string name="diag_check_web">Load a test page</string>
+    <string name="diag_use">Use</string>
+    <string name="diag_in_use">In use</string>
+    <string name="diag_state_waiting">not checked</string>
+    <string name="diag_state_checking">checking</string>
+    <string name="diag_state_passed">passed</string>
+    <string name="diag_state_failed">failed</string>
+    <string name="diag_state_skipped">skipped</string>
+    <string name="diag_saved_reconnect">Saved. Reconnect to use it.</string>
+</resources>

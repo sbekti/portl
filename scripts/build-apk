@@ -1,0 +1,24 @@
+#!/usr/bin/env bash
+# Builds the native libraries and the APK, then runs unit tests.
+# A release build also checks formatting and runs lint, as CI does.
+# Usage: scripts/build-apk [release|debug] [arm64-v8a|armeabi-v7a]
+set -euo pipefail
+cd "$(dirname "$0")/.."
+
+variant="${1:-release}"
+abi="${2:-arm64-v8a}"
+case "$variant" in
+    release)
+        tasks=(spotlessCheck :app:assembleRelease :app:testDebugUnitTest :app:lintRelease)
+        ;;
+    debug)
+        tasks=(:app:assembleDebug :app:testDebugUnitTest)
+        ;;
+    *)
+        echo 'Usage: scripts/build-apk [release|debug] [arm64-v8a|armeabi-v7a]' >&2
+        exit 2
+        ;;
+esac
+
+scripts/build-native "$abi"
+scripts/gradle-docker "-Pabi=$abi" "${tasks[@]}"

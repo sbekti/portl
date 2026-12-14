@@ -1,0 +1,17 @@
+--- a/src/hev-socks5-tunnel.c
++++ b/src/hev-socks5-tunnel.c
+@@ -64,10 +64,10 @@
+ static int evicted_count;
+ static int event_fds[2] = { -1, -1 };
+ 
+-static size_t stat_tx_packets;
+-static size_t stat_rx_packets;
+-static size_t stat_tx_bytes;
+-static size_t stat_rx_bytes;
++static atomic_size_t stat_tx_packets;
++static atomic_size_t stat_rx_packets;
++static atomic_size_t stat_tx_bytes;
++static atomic_size_t stat_rx_bytes;
+ 
+ static struct netif *netif;
+ static struct tcp_pcb *tcp;

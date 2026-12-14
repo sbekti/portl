@@ -1,0 +1,93 @@
+#!/usr/bin/env bash
+# Builds libdnstt.so and libhev-socks5-tunnel.so for one ABI, in Docker.
+# Usage: scripts/build-native [arm64-v8a|armeabi-v7a]
+# The source clones live in .cache/native-src; build outputs stay in .cache.
+set -euo pipefail
+cd "$(dirname "$0")/.."
+
+abi="${1:-arm64-v8a}"
+case "$abi" in
+    arm64-v8a)
+        goarch=arm64
+        goarm=
+        clang=aarch64-linux-android31-clang
+        ;;
+    armeabi-v7a)
+        goarch=arm
+        goarm=7
+        clang=armv7a-linux-androideabi31-clang
+        ;;
+    *)
+        echo "Usage: scripts/build-native [arm64-v8a|armeabi-v7a]" >&2
+        exit 2
+        ;;
+esac
+
+image=portl-build:1
+dnstt_pin=0c5c52a57d899c05428c116898941761a2ed83c2
+hev_pin=74a76b9eca60f34b72f333f8664d353a0c9adf20
+
+docker image inspect "$image" >/dev/null 2>&1 || docker build -t "$image" .
+
+# Clone on the host: the build image has no git. These are disposable build checkouts.
+clone_at() {
+    local dir=$1 url=$2 pin=$3
+    if [[ ! -d "$dir/.git" ]]; then
+        mkdir -p "$(dirname "$dir")"
+        git clone -q "$url" "$dir"
+    fi
+    if ! git -C "$dir" cat-file -e "$pin^{commit}" 2>/dev/null; then
+        git -C "$dir" fetch -q origin
+    fi
+    git -C "$dir" checkout -q -f "$pin"
+    git -C "$dir" submodule update --init --recursive -q
+}
+
+clone_at .cache/native-src/dnstt https://www.bamsoftware.com/git/dnstt.git "$dnstt_pin"
+clone_at .cache/native-src/hev https://github.com/heiher/hev-socks5-tunnel.git "$hev_pin"
+# JNI reads counters concurrently with the forwarding thread.
+git -C .cache/native-src/hev apply "$PWD/native/hev/atomic-stats.patch"
+
+mkdir -p .cache/go/build .cache/go/mod .cache/go/path
+mkdir -p ".cache/native-build/dnstt/$abi"
+mkdir -p ".cache/native-build/hev/$abi/obj" ".cache/native-build/hev/$abi/libs"
+
+docker run --rm --init --user "$(id -u):$(id -g)" \
+    -v "$PWD:/project" \
+    -e ABI="$abi" -e GOARCH="$goarch" -e GOARM="$goarm" -e CLANG="$clang" \
+    "$image" bash -c '
+set -euo pipefail
+NDK=/opt/android-sdk/ndk/30.0.16248370
+export CC="$NDK/toolchains/llvm/prebuilt/linux-x86_64/bin/$CLANG"
+if [[ -n "$GOARM" ]]; then export GOARM; fi
+export CGO_ENABLED=1 GOOS=android GOARCH GOTOOLCHAIN=local GOFLAGS=-mod=mod
+export GOCACHE=/project/.cache/go/build
+export GOMODCACHE=/project/.cache/go/mod
+export GOPATH=/project/.cache/go/path
+
+cd /project/.cache/native-src/dnstt
+go build -buildmode=pie -trimpath \
+    -ldflags="-s -w -extldflags=-Wl,-z,max-page-size=16384" \
+    -o "/project/.cache/native-build/dnstt/$ABI/libdnstt.so" ./dnstt-client
+
+cd /project/.cache/native-src/hev
+"$NDK/ndk-build" \
+    NDK_PROJECT_PATH="$PWD" \
+    APP_BUILD_SCRIPT="$PWD/Android.mk" \
+    APP_MODULES=hev-socks5-tunnel \
+    APP_ABI="$ABI" \
+    APP_PLATFORM=android-31 \
+    APP_CFLAGS="-O3 -DPKGNAME=com/bekti/portl/vpn -DCLSNAME=HevTunnel" \
+    NDK_OUT="/project/.cache/native-build/hev/$ABI/obj" \
+    NDK_LIBS_OUT="/project/.cache/native-build/hev/$ABI/libs" \
+    -j"$(nproc)"
+'
+
+mkdir -p "app/src/main/jniLibs/$abi"
+install -m 0755 ".cache/native-build/dnstt/$abi/libdnstt.so" \
+    "app/src/main/jniLibs/$abi/libdnstt.so"
+install -m 0644 ".cache/native-build/hev/$abi/libs/$abi/libhev-socks5-tunnel.so" \
+    "app/src/main/jniLibs/$abi/libhev-socks5-tunnel.so"
+
+printf 'Built for %s:\n' "$abi"
+ls -lh "app/src/main/jniLibs/$abi/libdnstt.so" "app/src/main/jniLibs/$abi/libhev-socks5-tunnel.so"
