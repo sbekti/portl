@@ -18,6 +18,3 @@ app/src/main/jniLibs/
 *.jks
 *.keystore
 *.p12
-
-# Screenshot test images are rendered locally, not kept in the repo
-app/src/screenshotTestDefaultDebug/

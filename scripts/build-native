@@ -23,11 +23,9 @@ case "$abi" in
         ;;
 esac
 
-image=portl-build:1
+image=$(scripts/build-image)
 dnstt_pin=0c5c52a57d899c05428c116898941761a2ed83c2
 hev_pin=74a76b9eca60f34b72f333f8664d353a0c9adf20
-
-docker image inspect "$image" >/dev/null 2>&1 || docker build -t "$image" .
 
 # Clone on the host: the build image has no git. These are disposable build checkouts.
 clone_at() {

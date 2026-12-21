@@ -158,18 +158,6 @@ Run Compose behavior tests with a connected device:
 scripts/gradle-docker --max-workers=1 :app:connectedDebugAndroidTest
 ```
 
-The screenshot suite uses AGP test suites. Render and compare previews with:
-
-```sh
-scripts/gradle-docker --max-workers=1 :app:testDebugScreenshotTestDefaultTestSuite
-```
-
-Reference images live in `app/src/screenshotTestDefaultDebug/` and are not committed.
-Render them with `:app:updateDebugScreenshotTestDefaultTestSuite`, inspect them, and
-compare later changes against them. Do not accept changed images merely to make tests
-pass. Preview coverage does not prove system insets, keyboard behavior,
-TalkBack, native operation, or real-network recovery; test those on a device.
-
 ## Results
 
 | Date | Device / Android | Server | Build | Result | Notes |

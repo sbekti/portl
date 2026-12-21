@@ -13,24 +13,27 @@ import kotlinx.coroutines.cancel
 import org.junit.Assert.assertArrayEquals
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
-import org.junit.Assert.assertTrue
 import org.junit.Test
 
 class DnsttLifecycleTest {
-    @Test fun `SOCKS greeting accepts no-authentication reply`() = withClient { client, listener ->
-        val worker = Executors.newSingleThreadExecutor()
-        try {
-            val reply = worker.submit<Boolean> { client.awaitSocks(5_000) }
-            listener.accept().use { socket ->
-                socket.soTimeout = 5_000
-                val greeting = ByteArray(3)
-                java.io.DataInputStream(socket.getInputStream()).readFully(greeting)
-                assertArrayEquals(byteArrayOf(5, 1, 0), greeting)
-                socket.getOutputStream().write(byteArrayOf(5, 0))
+    @Test fun `only a reply without authentication completes the SOCKS greeting`() {
+        for ((method, accepted) in listOf(0 to true, 2 to false)) {
+            withClient { client, listener ->
+                val worker = Executors.newSingleThreadExecutor()
+                try {
+                    val reply = worker.submit<Boolean> { client.awaitSocks(5_000) }
+                    listener.accept().use { socket ->
+                        socket.soTimeout = 5_000
+                        val greeting = ByteArray(3)
+                        java.io.DataInputStream(socket.getInputStream()).readFully(greeting)
+                        assertArrayEquals(byteArrayOf(5, 1, 0), greeting)
+                        socket.getOutputStream().write(byteArrayOf(5, method.toByte()))
+                    }
+                    assertEquals(accepted, reply.get(5, TimeUnit.SECONDS))
+                } finally {
+                    worker.shutdownNow()
+                }
             }
-            assertTrue(reply.get(5, TimeUnit.SECONDS))
-        } finally {
-            worker.shutdownNow()
         }
     }
 
@@ -43,23 +46,6 @@ class DnsttLifecycleTest {
                 assertFalse(reply.get(2, TimeUnit.SECONDS))
                 assertFalse(client.isRunning)
             }
-        } finally {
-            worker.shutdownNow()
-        }
-    }
-
-    @Test fun `unsupported SOCKS authentication is rejected`() = withClient { client, listener ->
-        val worker = Executors.newSingleThreadExecutor()
-        try {
-            val reply = worker.submit<Boolean> { client.awaitSocks(5_000) }
-            listener.accept().use { socket ->
-                socket.soTimeout = 5_000
-                val greeting = ByteArray(3)
-                java.io.DataInputStream(socket.getInputStream()).readFully(greeting)
-                assertArrayEquals(byteArrayOf(5, 1, 0), greeting)
-                socket.getOutputStream().write(byteArrayOf(5, 2))
-            }
-            assertFalse(reply.get(5, TimeUnit.SECONDS))
         } finally {
             worker.shutdownNow()
         }

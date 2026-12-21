@@ -149,9 +149,7 @@ cannot update an installed release.
 | `.cache/` | Gradle, Android, Go, and native source caches. Never committed. |
 | `build/` | Build outputs only. |
 
-Screenshot previews cover compact, medium, and expanded windows, large text, and dark
-mode. They render locally and are not committed. Real-device tunnel tests are still
-required; see [`docs/testing.md`](docs/testing.md).
+The tunnel needs tests on a real device. See [`docs/testing.md`](docs/testing.md).
 
 ## License
 

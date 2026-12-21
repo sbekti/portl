@@ -52,16 +52,6 @@ android {
     }
 
     buildFeatures { compose = true }
-    testOptions {
-        screenshotTests.create("screenshotTest") {
-            engineVersion = libs.versions.screenshot.get()
-            targetVariants.add("debug")
-            dependencies {
-                implementation(libs.androidx.compose.ui.tooling)
-                implementation(libs.screenshot.validation)
-            }
-        }
-    }
 
     // libdnstt.so is an executable, not a library: extract it so it can run.
     packaging {

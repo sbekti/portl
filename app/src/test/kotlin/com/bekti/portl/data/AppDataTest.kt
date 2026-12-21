@@ -25,12 +25,6 @@ class AppDataTest {
         assertEquals(data, AppDataSerializer.readFrom(ByteArrayInputStream(bytes)))
     }
 
-    @Test
-    fun `legacy profiles and routing are reset`() = runBlocking {
-        val bytes = """{"profiles":[{"name":"Old"}],"routing":{"mode":"Only"}}""".encodeToByteArray()
-        assertEquals(AppData(), AppDataSerializer.readFrom(ByteArrayInputStream(bytes)))
-    }
-
     @Test(expected = CorruptionException::class)
     fun `newer versions are refused`() {
         val bytes = """{"version":${AppData.VERSION + 1}}""".encodeToByteArray()

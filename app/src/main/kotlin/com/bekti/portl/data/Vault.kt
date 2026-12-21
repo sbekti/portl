@@ -17,7 +17,6 @@ import kotlinx.coroutines.flow.catch
 import kotlinx.coroutines.flow.onEach
 import kotlinx.serialization.SerializationException
 import kotlinx.serialization.json.Json
-import kotlinx.serialization.json.jsonObject
 
 /** Everything saved to `app-data.json`. The single writer, so updates cannot race. */
 class Vault(context: Context) {
@@ -62,17 +61,14 @@ internal object AppDataSerializer : Serializer<AppData> {
 
     override suspend fun readFrom(input: InputStream): AppData {
         val data = try {
-            // Development builds omitted the default v1 version and stored multiple profiles.
-            val document = json.parseToJsonElement(input.readBytes().decodeToString())
-            if ("version" !in document.jsonObject) return defaultValue
-            json.decodeFromJsonElement(AppData.serializer(), document)
+            json.decodeFromString(AppData.serializer(), input.readBytes().decodeToString())
         } catch (failure: SerializationException) {
             throw CorruptionException("Unreadable app data", failure)
         }
         if (data.version > AppData.VERSION) {
             throw CorruptionException("App data version ${data.version} is newer than ${AppData.VERSION}")
         }
-        return if (data.version == AppData.VERSION) data else defaultValue
+        return data
     }
 
     override suspend fun writeTo(t: AppData, output: OutputStream) {
