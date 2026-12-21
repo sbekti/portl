@@ -12,13 +12,12 @@ import androidx.compose.material3.Scaffold
 import androidx.compose.material3.SnackbarHost
 import androidx.compose.material3.SnackbarHostState
 import androidx.compose.material3.Text
-import androidx.compose.material3.TopAppBar
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.dp
 import com.bekti.portl.R
-import com.bekti.portl.ui.components.TooltipIconButton
+import com.bekti.portl.ui.components.BackTopBar
 
 /** A settings page that scrolls. The back arrow shows when the page fills the window. */
 @OptIn(ExperimentalMaterial3Api::class)
@@ -31,17 +30,12 @@ internal fun SettingsPage(
 ) {
     Scaffold(
         topBar = {
-            TopAppBar(
-                title = { Text(title) },
-                navigationIcon = {
-                    onBack?.let { TooltipIconButton(R.drawable.ic_arrow_back, stringResource(R.string.back), it) }
-                }
-            )
+            BackTopBar(title, onBack)
         },
         snackbarHost = { snackbar?.let { SnackbarHost(it) } }
     ) { padding ->
         Column(
-            Modifier.fillMaxSize().padding(padding).verticalScroll(rememberScrollState()).padding(bottom = 16.dp),
+            Modifier.fillMaxSize().verticalScroll(rememberScrollState()).padding(padding).padding(bottom = 16.dp),
             content = content
         )
     }

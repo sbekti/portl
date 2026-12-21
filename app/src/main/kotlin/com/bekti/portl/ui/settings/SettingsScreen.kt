@@ -3,17 +3,17 @@ package com.bekti.portl.ui.settings
 import androidx.annotation.DrawableRes
 import androidx.annotation.StringRes
 import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.padding
-import androidx.compose.foundation.lazy.LazyColumn
-import androidx.compose.foundation.lazy.items
+import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.Icon
 import androidx.compose.material3.ListItem
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Scaffold
 import androidx.compose.material3.Text
-import androidx.compose.material3.TopAppBar
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
@@ -22,7 +22,7 @@ import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.dp
 import com.bekti.portl.R
 import com.bekti.portl.data.Routing
-import com.bekti.portl.ui.components.TooltipIconButton
+import com.bekti.portl.ui.components.BackTopBar
 
 /** A page in Settings, shown beside the category list on wide windows. */
 enum class SettingsCategory(@StringRes val title: Int, @StringRes val summary: Int, @DrawableRes val icon: Int) {
@@ -43,29 +43,17 @@ fun SettingsScreen(
 ) {
     Scaffold(
         topBar = {
-            TopAppBar(
-                title = { Text(stringResource(R.string.settings)) },
-                navigationIcon = {
-                    TooltipIconButton(R.drawable.ic_arrow_back, stringResource(R.string.back), onBack)
-                }
-            )
+            BackTopBar(stringResource(R.string.settings), onBack)
         }
     ) { padding ->
-        LazyColumn(contentPadding = padding) {
-            items(SettingsCategory.entries) { category ->
+        Column(Modifier.verticalScroll(rememberScrollState()).padding(padding)) {
+            SettingsCategory.entries.forEach { category ->
                 ListItem(
                     selected = category == selected,
                     onClick = { onSelect(category) },
                     supportingContent = {
-                        Text(
-                            if (category == SettingsCategory.Apps &&
-                                appsSummary != null
-                            ) {
-                                appsSummary
-                            } else {
-                                stringResource(category.summary)
-                            }
-                        )
+                        val summary = appsSummary.takeIf { category == SettingsCategory.Apps }
+                        Text(summary ?: stringResource(category.summary))
                     },
                     leadingContent = { Icon(painterResource(category.icon), contentDescription = null) },
                     modifier = Modifier.padding(horizontal = 12.dp)

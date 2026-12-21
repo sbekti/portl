@@ -26,6 +26,9 @@ sealed interface TunnelState {
     data class Failed(val profileId: String?, val message: String) : TunnelState
 }
 
+/** Whether the tunnel is up or coming up. */
+val TunnelState.isActive get() = this is TunnelState.Connecting || this is TunnelState.Connected
+
 /** The id of the profile the tunnel is working on, including a failed one. */
 val TunnelState.activeProfileId: String?
     get() = when (this) {

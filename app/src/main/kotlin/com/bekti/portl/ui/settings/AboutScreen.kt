@@ -1,6 +1,5 @@
 package com.bekti.portl.ui.settings
 
-import android.content.pm.PackageManager
 import android.os.Build
 import androidx.compose.foundation.clickable
 import androidx.compose.material3.Icon
@@ -39,15 +38,7 @@ fun AboutScreen(onBack: (() -> Unit)?) {
     val tunnel by app.tunnels.state.collectAsStateWithLifecycle()
     val copied = stringResource(R.string.diagnostics_copied)
 
-    val info = remember {
-        val manager = context.packageManager
-        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU) {
-            manager.getPackageInfo(context.packageName, PackageManager.PackageInfoFlags.of(0))
-        } else {
-            @Suppress("DEPRECATION")
-            manager.getPackageInfo(context.packageName, 0)
-        }
-    }
+    val info = remember { context.packageManager.getPackageInfo(context.packageName, 0) }
     val version = stringResource(
         R.string.version_name,
         info.versionName.orEmpty(),

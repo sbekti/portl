@@ -28,8 +28,8 @@ import androidx.compose.material3.SnackbarHostState
 import androidx.compose.material3.Switch
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
-import androidx.compose.material3.TopAppBar
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.SideEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
@@ -54,11 +54,12 @@ import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.unit.dp
 import com.bekti.portl.R
 import com.bekti.portl.data.Profile
+import com.bekti.portl.data.ProfileError
 import com.bekti.portl.data.ProfileValidation
 import com.bekti.portl.data.Transport
 import com.bekti.portl.data.defaultResolver
+import com.bekti.portl.ui.components.BackTopBar
 import com.bekti.portl.ui.components.ConfirmDialog
-import com.bekti.portl.ui.components.TooltipIconButton
 import kotlinx.coroutines.launch
 
 /** Adds or edits a server. [initial] is null for a new one. */
@@ -87,7 +88,7 @@ fun ProfileFormScreen(
     val dirty =
         name != base.name || domain != base.domain || publicKey != base.publicKey || resolver != base.resolver ||
             transport != base.transport || useNetworkDns != base.useNetworkDns
-    androidx.compose.runtime.SideEffect { onDirty(dirty) }
+    SideEffect { onDirty(dirty) }
     val snackbar = remember { SnackbarHostState() }
     val saveError = stringResource(R.string.error_save)
     val deleteError = stringResource(R.string.error_delete)
@@ -99,25 +100,13 @@ fun ProfileFormScreen(
     val resolverText = resolver.trim()
     val networkDns = useNetworkDns && transport == Transport.Udp
 
-    val nameProblem = if (nameText.isEmpty()) stringResource(R.string.error_name_missing) else null
-    val domainProblem = when {
-        domainText.isEmpty() -> stringResource(R.string.error_domain_missing)
-        !ProfileValidation.isDomainValid(domainText) -> stringResource(R.string.error_domain_invalid)
-        domainText.length > ProfileValidation.MAX_DOMAIN_LENGTH -> stringResource(R.string.error_domain_too_long)
-        else -> null
-    }
-    val keyProblem = when {
-        keyText.isEmpty() -> stringResource(R.string.error_key_missing)
-        !ProfileValidation.isPublicKeyValid(keyText) -> stringResource(R.string.error_key_invalid)
-        else -> null
-    }
-    val resolverProblem = when {
-        networkDns -> null
-        resolverText.isEmpty() -> stringResource(R.string.error_resolver_missing)
-        !ProfileValidation.isResolverValid(transport, resolverText) -> stringResource(R.string.error_resolver_invalid)
-        else -> null
-    }
-    val valid = listOf(nameProblem, domainProblem, keyProblem, resolverProblem).all { it == null }
+    val problems = listOf(
+        ProfileValidation.nameProblem(nameText),
+        ProfileValidation.domainProblem(domainText),
+        ProfileValidation.keyProblem(keyText),
+        if (networkDns) null else ProfileValidation.resolverProblem(transport, resolverText)
+    )
+    val (nameProblem, domainProblem, keyProblem, resolverProblem) = problems
 
     fun selectTransport(option: Transport) {
         if (resolver.isBlank() || resolver == transport.defaultResolver) {
@@ -131,12 +120,9 @@ fun ProfileFormScreen(
         // Tapping Save is the user's chance to see every problem, even when the form is empty.
         submitted = true
         if (busy) return
-        if (!valid) {
-            fields[
-                listOf(nameProblem, domainProblem, keyProblem, resolverProblem).indexOfFirst {
-                    it != null
-                }
-            ].requestFocus()
+        val firstProblem = problems.indexOfFirst { it != null }
+        if (firstProblem >= 0) {
+            fields[firstProblem].requestFocus()
             return
         }
         scope.launch {
@@ -171,15 +157,9 @@ fun ProfileFormScreen(
             }
         },
         topBar = {
-            TopAppBar(
-                title = { Text(stringResource(if (creating) R.string.add_server else R.string.edit_server)) },
-                navigationIcon = {
-                    onBack?.let { TooltipIconButton(R.drawable.ic_arrow_back, stringResource(R.string.back), it) }
-                },
-                actions = {
-                    TextButton(onClick = ::save, enabled = !busy) { Text(stringResource(R.string.save)) }
-                }
-            )
+            BackTopBar(stringResource(if (creating) R.string.add_server else R.string.edit_server), onBack) {
+                TextButton(onClick = ::save, enabled = !busy) { Text(stringResource(R.string.save)) }
+            }
         },
         snackbarHost = { SnackbarHost(snackbar) }
     ) { padding ->
@@ -298,7 +278,6 @@ fun ProfileFormScreen(
             text = stringResource(R.string.delete_server_body),
             confirmLabel = stringResource(R.string.delete),
             onConfirm = {
-                deleting = false
                 if (!busy) {
                     scope.launch {
                         busy = true
@@ -322,7 +301,7 @@ private fun FormField(
     onValueChange: (String) -> Unit,
     label: Int,
     placeholder: String,
-    error: String?,
+    error: ProfileError?,
     keyboard: KeyboardOptions,
     modifier: Modifier = Modifier,
     onDone: () -> Unit = {}
@@ -333,7 +312,7 @@ private fun FormField(
         label = { Text(stringResource(label)) },
         placeholder = { Text(placeholder) },
         isError = error != null,
-        supportingText = error?.let { { Text(it) } },
+        supportingText = error?.let { { Text(stringResource(it.message)) } },
         keyboardOptions = keyboard,
         keyboardActions = KeyboardActions(onDone = { onDone() }),
         singleLine = true,

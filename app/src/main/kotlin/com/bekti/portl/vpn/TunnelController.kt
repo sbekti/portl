@@ -21,7 +21,7 @@ class TunnelController(private val context: Context) {
 
     fun connect(profile: Profile, reconnect: Boolean = false): Boolean {
         val current = state.value
-        val active = current is TunnelState.Connecting || current is TunnelState.Connected
+        val active = current.isActive
         if (current is TunnelState.Disconnecting) return false
         if (!reconnect && active) return false
         if (reconnect && (!active || current.activeProfileId != profile.id)) return false

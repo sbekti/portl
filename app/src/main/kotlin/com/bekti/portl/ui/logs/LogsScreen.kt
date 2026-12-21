@@ -13,7 +13,6 @@ import androidx.compose.material3.Scaffold
 import androidx.compose.material3.SnackbarHost
 import androidx.compose.material3.SnackbarHostState
 import androidx.compose.material3.Text
-import androidx.compose.material3.TopAppBar
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.derivedStateOf
@@ -30,6 +29,7 @@ import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.bekti.portl.R
 import com.bekti.portl.diag.TunnelLog
 import com.bekti.portl.diag.logClipboardText
+import com.bekti.portl.ui.components.BackTopBar
 import com.bekti.portl.ui.components.TooltipIconButton
 import com.bekti.portl.ui.components.copyText
 import com.bekti.portl.ui.components.systemConfirmsCopy
@@ -75,26 +75,20 @@ fun LogsScreen(onBack: (() -> Unit)?) {
 
     Scaffold(
         topBar = {
-            TopAppBar(
-                title = { Text(stringResource(R.string.logs)) },
-                navigationIcon = {
-                    onBack?.let { TooltipIconButton(R.drawable.ic_arrow_back, stringResource(R.string.back), it) }
-                },
-                actions = {
-                    TooltipIconButton(
-                        R.drawable.ic_content_copy,
-                        stringResource(R.string.copy_logs),
-                        ::copy,
-                        enabled = lines.isNotEmpty()
-                    )
-                    TooltipIconButton(
-                        R.drawable.ic_delete,
-                        stringResource(R.string.clear_logs),
-                        ::clear,
-                        enabled = lines.isNotEmpty()
-                    )
-                }
-            )
+            BackTopBar(stringResource(R.string.logs), onBack) {
+                TooltipIconButton(
+                    R.drawable.ic_content_copy,
+                    stringResource(R.string.copy_logs),
+                    ::copy,
+                    enabled = lines.isNotEmpty()
+                )
+                TooltipIconButton(
+                    R.drawable.ic_delete,
+                    stringResource(R.string.clear_logs),
+                    ::clear,
+                    enabled = lines.isNotEmpty()
+                )
+            }
         },
         snackbarHost = { SnackbarHost(snackbar) }
     ) { padding ->

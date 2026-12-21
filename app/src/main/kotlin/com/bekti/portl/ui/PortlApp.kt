@@ -113,10 +113,7 @@ fun PortlApp() {
             title = stringResource(R.string.discard_changes),
             text = stringResource(R.string.discard_changes_body),
             confirmLabel = stringResource(R.string.discard),
-            onConfirm = {
-                discarding = false
-                leaveSettings()
-            },
+            onConfirm = ::leaveSettings,
             onDismiss = { discarding = false }
         )
     }

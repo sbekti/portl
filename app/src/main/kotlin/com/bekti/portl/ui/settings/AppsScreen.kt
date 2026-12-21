@@ -24,7 +24,6 @@ import androidx.compose.material3.Scaffold
 import androidx.compose.material3.SnackbarHost
 import androidx.compose.material3.SnackbarHostState
 import androidx.compose.material3.Text
-import androidx.compose.material3.TopAppBar
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
@@ -52,14 +51,13 @@ import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.text.input.ImeAction
 import androidx.compose.ui.text.style.TextOverflow
-import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import androidx.core.graphics.drawable.toBitmap
 import com.bekti.portl.R
 import com.bekti.portl.data.InstalledApp
 import com.bekti.portl.data.Routing
 import com.bekti.portl.data.loadLaunchableApps
-import com.bekti.portl.ui.components.TooltipIconButton
+import com.bekti.portl.ui.components.BackTopBar
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.launch
@@ -85,6 +83,7 @@ fun AppsScreen(routing: Routing, onRouting: suspend ((Routing) -> Routing) -> Bo
     var unlisted by remember { mutableStateOf(emptySet<String>()) }
     var loadFailed by remember { mutableStateOf(false) }
     val listState = rememberLazyListState()
+    val iconPixels = with(LocalDensity.current) { ICON_SIZE.roundToPx() }
     var focusSearch by remember { mutableStateOf(false) }
     LaunchedEffect(routing.mode) { if (routing.mode == Routing.Mode.All) focusSearch = false }
     var search by rememberSaveable { mutableStateOf("") }
@@ -124,12 +123,7 @@ fun AppsScreen(routing: Routing, onRouting: suspend ((Routing) -> Routing) -> Bo
         },
         snackbarHost = { SnackbarHost(snackbar) },
         topBar = {
-            TopAppBar(
-                title = { Text(stringResource(R.string.apps)) },
-                navigationIcon = {
-                    onBack?.let { TooltipIconButton(R.drawable.ic_arrow_back, stringResource(R.string.back), it) }
-                }
-            )
+            BackTopBar(stringResource(R.string.apps), onBack)
         }
     ) { padding ->
         LazyColumn(
@@ -137,7 +131,7 @@ fun AppsScreen(routing: Routing, onRouting: suspend ((Routing) -> Routing) -> Bo
             contentPadding = padding,
             modifier = Modifier.consumeWindowInsets(padding).imePadding()
         ) {
-            item {
+            item(contentType = "text") {
                 Text(
                     stringResource(R.string.apps_intro),
                     style = MaterialTheme.typography.bodyMedium,
@@ -146,7 +140,7 @@ fun AppsScreen(routing: Routing, onRouting: suspend ((Routing) -> Routing) -> Bo
                 )
             }
 
-            items(Routing.Mode.entries, key = { it.name }) { mode ->
+            items(Routing.Mode.entries, key = { it.name }, contentType = { "mode" }) { mode ->
                 val selected = routing.mode == mode
                 ListItem(
                     leadingContent = { RadioButton(selected = selected, onClick = null) },
@@ -160,7 +154,7 @@ fun AppsScreen(routing: Routing, onRouting: suspend ((Routing) -> Routing) -> Bo
                 }
             }
 
-            item {
+            item(contentType = "text") {
                 HelpText(stringResource(routing.mode.hint))
                 if (routing.mode == Routing.Mode.Only && routing.packages.isEmpty()) {
                     Text(
@@ -173,8 +167,10 @@ fun AppsScreen(routing: Routing, onRouting: suspend ((Routing) -> Routing) -> Bo
             }
 
             if (routing.mode != Routing.Mode.All) {
-                item { SectionTitle(stringResource(R.string.selected_apps, routing.packages.size)) }
-                item {
+                item(contentType = "title") {
+                    SectionTitle(stringResource(R.string.selected_apps, routing.packages.size))
+                }
+                item(contentType = "search") {
                     val searchFocus = remember { FocusRequester() }
                     LaunchedEffect(focusSearch) {
                         if (focusSearch) {
@@ -204,19 +200,20 @@ fun AppsScreen(routing: Routing, onRouting: suspend ((Routing) -> Routing) -> Bo
                         it.packageName.contains(search, ignoreCase = true)
                 }
                 when {
-                    available == null -> item {
+                    available == null -> item(contentType = "text") {
                         HelpText(stringResource(if (loadFailed) R.string.apps_load_failed else R.string.apps_loading))
                     }
 
-                    filtered.isNullOrEmpty() -> item {
+                    filtered.isNullOrEmpty() -> item(contentType = "text") {
                         HelpText(
                             stringResource(if (available.isEmpty()) R.string.apps_empty else R.string.apps_no_match)
                         )
                     }
 
-                    else -> items(filtered, key = { it.packageName }) { app ->
+                    else -> items(filtered, key = { it.packageName }, contentType = { "app" }) { app ->
                         AppRow(
                             app = app,
+                            iconPixels = iconPixels,
                             listed = app.packageName !in unlisted,
                             checked = app.packageName in routing.packages,
                             onToggle = {
@@ -235,7 +232,7 @@ fun AppsScreen(routing: Routing, onRouting: suspend ((Routing) -> Routing) -> Bo
                 }
             }
 
-            item {
+            item(contentType = "text") {
                 if (routing.mode != Routing.Mode.All) HelpText(stringResource(R.string.apps_note))
                 HelpText(stringResource(R.string.pending_changes))
             }
@@ -244,9 +241,9 @@ fun AppsScreen(routing: Routing, onRouting: suspend ((Routing) -> Routing) -> Bo
 }
 
 @Composable
-private fun AppRow(app: InstalledApp, listed: Boolean, checked: Boolean, onToggle: () -> Unit) {
+private fun AppRow(app: InstalledApp, iconPixels: Int, listed: Boolean, checked: Boolean, onToggle: () -> Unit) {
     ListItem(
-        leadingContent = { AppIcon(app.packageName) },
+        leadingContent = { AppIcon(app.packageName, iconPixels) },
         supportingContent = {
             Text(
                 if (listed) app.packageName else stringResource(R.string.app_not_listed),
@@ -262,9 +259,8 @@ private fun AppRow(app: InstalledApp, listed: Boolean, checked: Boolean, onToggl
 }
 
 @Composable
-private fun AppIcon(packageName: String, size: Dp = 40.dp) {
+private fun AppIcon(packageName: String, pixels: Int) {
     val context = LocalContext.current
-    val pixels = with(LocalDensity.current) { size.roundToPx() }
     val image by produceState<ImageBitmap?>(null, packageName, pixels) {
         value = withContext(Dispatchers.IO) {
             runCatching {
@@ -276,11 +272,13 @@ private fun AppIcon(packageName: String, size: Dp = 40.dp) {
     }
     val bitmap = image
     if (bitmap != null) {
-        Image(bitmap, contentDescription = null, modifier = Modifier.size(size))
+        Image(bitmap, contentDescription = null, modifier = Modifier.size(ICON_SIZE))
     } else {
-        Spacer(Modifier.size(size))
+        Spacer(Modifier.size(ICON_SIZE))
     }
 }
+
+private val ICON_SIZE = 40.dp
 
 private val Routing.Mode.label: Int
     get() = when (this) {

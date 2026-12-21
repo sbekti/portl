@@ -5,17 +5,16 @@ import android.app.NotificationChannel
 import android.app.NotificationManager
 import android.app.PendingIntent
 import android.content.Intent
-import android.content.pm.PackageManager
 import android.content.pm.ServiceInfo
 import android.net.ConnectivityManager
 import android.net.Network
 import android.net.NetworkCapabilities
 import android.net.NetworkRequest
 import android.net.VpnService
-import android.os.Build
 import android.os.Handler
 import android.os.ParcelFileDescriptor
 import android.os.SystemClock
+import androidx.core.app.ServiceCompat
 import com.bekti.portl.MainActivity
 import com.bekti.portl.PortlApplication
 import com.bekti.portl.R
@@ -36,6 +35,7 @@ import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.NonCancellable
 import kotlinx.coroutines.SupervisorJob
+import kotlinx.coroutines.awaitCancellation
 import kotlinx.coroutines.cancel
 import kotlinx.coroutines.cancelAndJoin
 import kotlinx.coroutines.channels.Channel
@@ -149,18 +149,18 @@ class PortlVpnService : VpnService() {
     }
 
     private fun beginForeground() {
-        val notification = startNotification()
-        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.UPSIDE_DOWN_CAKE) {
-            startForeground(NOTIFICATION_ID, notification, ServiceInfo.FOREGROUND_SERVICE_TYPE_SPECIAL_USE)
-        } else {
-            startForeground(NOTIFICATION_ID, notification)
-        }
+        ServiceCompat.startForeground(
+            this,
+            NOTIFICATION_ID,
+            startNotification(),
+            ServiceInfo.FOREGROUND_SERVICE_TYPE_SPECIAL_USE
+        )
         foreground = true
     }
 
     private fun stopTunnel(handover: Boolean = false) {
         this.handover = handover
-        if (TunnelStatus.state.value is TunnelState.Connecting || TunnelStatus.state.value is TunnelState.Connected) {
+        if (TunnelStatus.state.value.isActive) {
             publish(TunnelState.Disconnecting)
         }
         val stopping = session
@@ -247,22 +247,21 @@ class PortlVpnService : VpnService() {
                 TunnelState.Connecting(
                     profile,
                     when {
-                        !hasNetwork() -> getString(R.string.status_waiting_network)
+                        network == null -> getString(R.string.status_waiting_network)
                         connectedBefore || attempt > 0 -> getString(R.string.status_reconnecting)
                         else -> null
                     },
                     isAlwaysOn
                 )
             )
-            if (!hasNetwork()) {
+            if (network == null) {
                 recoveryEvents.receive()
                 continue
             }
-            val attemptNetwork = underlyingNetwork()
+            val attemptNetwork = network
             try {
                 if (connectedBefore || attempt > 0) synchronized(meter) { meter.retry() }
                 val client = startDnstt(profile)
-                dnstt = client
                 processWatch = scope.launch {
                     client.awaitExit()
                     if (isActive && dnstt === client) {
@@ -272,15 +271,11 @@ class PortlVpnService : VpnService() {
                 }
                 coroutineContext.ensureActive()
                 if (!client.awaitSocks(HANDSHAKE_TIMEOUT_MILLIS)) throw IOException(getString(R.string.error_handshake))
-                if (underlyingNetwork() != attemptNetwork) throw IOException("Underlying network changed")
+                if (network != attemptNetwork) throw IOException("Underlying network changed")
                 log.info("socks handshake ok")
                 TunnelLink.socksPort = client.port
                 val config = writeHevConfig(client.port)
-                if (!HevTunnel.TProxyStartService(
-                        config.path,
-                        checkNotNull(tun).fd
-                    )
-                ) {
+                if (!HevTunnel.TProxyStartService(config.path, checkNotNull(tun).fd)) {
                     throw IOException(getString(R.string.error_hev_start))
                 }
                 synchronized(meter) {
@@ -292,9 +287,8 @@ class PortlVpnService : VpnService() {
                 connectedBefore = true
                 attempt = 0
                 var failures = 0
-                val network = attemptNetwork
                 while (coroutineContext.isActive && client.isRunning && HevTunnel.TProxyIsRunning() &&
-                    underlyingNetwork() == network
+                    network == attemptNetwork
                 ) {
                     val changed = withTimeoutOrNull(HEALTH_INTERVAL_MILLIS) { recoveryEvents.receive() }
                     coroutineContext.ensureActive()
@@ -319,7 +313,7 @@ class PortlVpnService : VpnService() {
                     return
                 }
                 publish(TunnelState.Connecting(profile, message, isAlwaysOn))
-                kotlinx.coroutines.awaitCancellation()
+                awaitCancellation()
             } catch (error: IOException) {
                 log.warn("connection attempt failed", error)
             } finally {
@@ -330,7 +324,7 @@ class PortlVpnService : VpnService() {
             while (recoveryEvents.tryReceive().isSuccess) {
                 // Discard the completed attempt's exit signal before starting backoff.
             }
-            if (underlyingNetwork() == attemptNetwork) {
+            if (network == attemptNetwork) {
                 withTimeoutOrNull(retryDelayMillis(attempt)) { recoveryEvents.receive() }
             }
             attempt = (attempt + 1).coerceAtMost(5)
@@ -352,20 +346,14 @@ class PortlVpnService : VpnService() {
             Routing.Mode.All -> builder.addDisallowedApplication(packageName)
 
             Routing.Mode.Only -> {
-                var added = 0
-                selected.forEach { if (runCatching { builder.addAllowedApplication(it) }.isSuccess) added++ }
+                val added = selected.count { runCatching { builder.addAllowedApplication(it) }.isSuccess }
                 if (added == 0) throw IOException(getString(R.string.error_only_missing))
             }
 
             Routing.Mode.Except -> {
                 builder.addDisallowedApplication(packageName)
-                selected.forEach {
-                    try {
-                        builder.addDisallowedApplication(it)
-                    } catch (_: PackageManager.NameNotFoundException) {
-                        // Skip an app that was uninstalled since the selection was made.
-                    }
-                }
+                // Skip an app that was uninstalled since the selection was made.
+                selected.forEach { runCatching { builder.addDisallowedApplication(it) } }
             }
         }
 
@@ -441,16 +429,12 @@ class PortlVpnService : VpnService() {
         recoveryEvents.trySend(Unit)
     }
 
-    private fun underlyingNetwork() = network
-
     /** The current network's DNS server, read on every attempt so a new network brings its own. */
     private fun networkDnsResolver(): String {
         val servers = network?.let { getSystemService(ConnectivityManager::class.java).getLinkProperties(it) }
             ?.dnsServers.orEmpty()
         return networkResolver(servers) ?: throw IOException(getString(R.string.error_no_network_dns))
     }
-
-    private fun hasNetwork() = network != null
 
     private fun installedPackages(packages: Set<String>): Set<String> = packages
         .filter { it != packageName }

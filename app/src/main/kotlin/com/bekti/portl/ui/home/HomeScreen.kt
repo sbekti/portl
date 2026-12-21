@@ -53,6 +53,7 @@ import com.bekti.portl.vpn.TunnelController
 import com.bekti.portl.vpn.TunnelState
 import com.bekti.portl.vpn.TunnelTraffic
 import com.bekti.portl.vpn.controlledBySystem
+import com.bekti.portl.vpn.isActive
 import kotlinx.coroutines.launch
 
 @Composable
@@ -250,6 +251,3 @@ private fun SetupPrompt(onAdd: () -> Unit) {
         Button(onClick = onAdd, modifier = Modifier.fillMaxWidth()) { Text(stringResource(R.string.add_server)) }
     }
 }
-
-private val TunnelState.isActive: Boolean
-    get() = this is TunnelState.Connecting || this is TunnelState.Connected

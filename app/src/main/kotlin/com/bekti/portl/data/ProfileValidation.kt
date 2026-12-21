@@ -22,24 +22,36 @@ object ProfileValidation {
      * The longest domain the pinned dnstt client accepts. It needs 80 bytes of payload in each query name:
      * ((253 - length) * 63 / 64) * 5 / 8 - 13 >= 80. See dnsNameCapacity in dnstt-client/main.go.
      */
-    const val MAX_DOMAIN_LENGTH = 101
+    private const val MAX_DOMAIN_LENGTH = 101
 
     private val label = Regex("[a-z0-9](?:[a-z0-9-]{0,61}[a-z0-9])?")
     private val publicKey = Regex("[0-9a-f]{64}")
 
-    fun validate(profile: Profile, routing: Routing): ProfileError? {
-        if (profile.name.isBlank()) return ProfileError.NameMissing
-        if (profile.domain.isBlank()) return ProfileError.DomainMissing
-        if (!isDomainValid(profile.domain)) return ProfileError.DomainInvalid
-        if (profile.domain.length > MAX_DOMAIN_LENGTH) return ProfileError.DomainTooLong
-        if (profile.publicKey.isBlank()) return ProfileError.KeyMissing
-        if (!isPublicKeyValid(profile.publicKey)) return ProfileError.KeyInvalid
-        if (!profile.usesNetworkDns) {
-            if (profile.resolver.isBlank()) return ProfileError.ResolverMissing
-            if (!isResolverValid(profile.transport, profile.resolver)) return ProfileError.ResolverInvalid
-        }
-        if (routing.mode == Routing.Mode.Only && routing.packages.isEmpty()) return ProfileError.OnlyNoApps
-        return null
+    fun validate(profile: Profile, routing: Routing): ProfileError? = nameProblem(profile.name)
+        ?: domainProblem(profile.domain)
+        ?: keyProblem(profile.publicKey)
+        ?: (if (profile.usesNetworkDns) null else resolverProblem(profile.transport, profile.resolver))
+        ?: ProfileError.OnlyNoApps.takeIf { routing.mode == Routing.Mode.Only && routing.packages.isEmpty() }
+
+    fun nameProblem(name: String): ProfileError? = ProfileError.NameMissing.takeIf { name.isBlank() }
+
+    fun domainProblem(domain: String): ProfileError? = when {
+        domain.isBlank() -> ProfileError.DomainMissing
+        !isDomainValid(domain) -> ProfileError.DomainInvalid
+        domain.length > MAX_DOMAIN_LENGTH -> ProfileError.DomainTooLong
+        else -> null
+    }
+
+    fun keyProblem(key: String): ProfileError? = when {
+        key.isBlank() -> ProfileError.KeyMissing
+        !publicKey.matches(key) -> ProfileError.KeyInvalid
+        else -> null
+    }
+
+    fun resolverProblem(transport: Transport, resolver: String): ProfileError? = when {
+        resolver.isBlank() -> ProfileError.ResolverMissing
+        !isResolverValid(transport, resolver) -> ProfileError.ResolverInvalid
+        else -> null
     }
 
     fun normalizeDomain(value: String): String = value.trim().trimEnd('.').lowercase()
@@ -47,15 +59,13 @@ object ProfileValidation {
     /** Pasted keys often wrap, so drop all whitespace before checking. */
     fun normalizePublicKey(value: String): String = value.filterNot(Char::isWhitespace).lowercase()
 
-    fun isDomainValid(domain: String): Boolean {
+    private fun isDomainValid(domain: String): Boolean {
         if (domain.isEmpty() || domain.length > 253) return false
         val labels = domain.split('.')
         return labels.size >= 2 && labels.all(label::matches)
     }
 
-    fun isPublicKeyValid(key: String): Boolean = publicKey.matches(key)
-
-    fun isResolverValid(transport: Transport, resolver: String): Boolean {
+    private fun isResolverValid(transport: Transport, resolver: String): Boolean {
         val doh = transport == Transport.Doh
         val uri = try {
             URI(if (doh) resolver else "dns://$resolver")

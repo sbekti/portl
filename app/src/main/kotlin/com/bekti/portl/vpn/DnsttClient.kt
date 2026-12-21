@@ -15,28 +15,18 @@ import kotlinx.coroutines.Job
 import kotlinx.coroutines.launch
 
 /** The dnstt-client arguments. The last one is the local listener, not the proxy. */
-internal fun dnsttArguments(profile: Profile, port: Int): List<String> = buildList {
+internal fun dnsttArguments(profile: Profile, port: Int): List<String> = listOf(
     when (profile.transport) {
-        Transport.Udp -> {
-            add("-udp")
-            add(profile.resolver)
-        }
-
-        Transport.Dot -> {
-            add("-dot")
-            add(profile.resolver)
-        }
-
-        Transport.Doh -> {
-            add("-doh")
-            add(profile.resolver)
-        }
-    }
-    add("-pubkey")
-    add(profile.publicKey)
-    add(profile.domain)
-    add("127.0.0.1:$port")
-}
+        Transport.Udp -> "-udp"
+        Transport.Dot -> "-dot"
+        Transport.Doh -> "-doh"
+    },
+    profile.resolver,
+    "-pubkey",
+    profile.publicKey,
+    profile.domain,
+    "127.0.0.1:$port"
+)
 
 /** Removes the profile's secrets from a dnstt output line before it reaches the log. */
 internal fun redact(line: String, profile: Profile): String {
