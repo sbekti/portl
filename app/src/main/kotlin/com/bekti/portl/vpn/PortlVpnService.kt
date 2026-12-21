@@ -22,7 +22,6 @@ import com.bekti.portl.R
 import com.bekti.portl.data.Profile
 import com.bekti.portl.data.ProfileValidation
 import com.bekti.portl.data.Routing
-import com.bekti.portl.data.Transport
 import com.bekti.portl.data.usesNetworkDns
 import com.bekti.portl.diag.Logger
 import java.io.File
@@ -103,49 +102,14 @@ class PortlVpnService : VpnService() {
     override fun onStartCommand(intent: Intent?, flags: Int, startId: Int): Int {
         lastCommandId = startId
         when (intent?.action) {
-            ACTION_CONNECT, ACTION_RECONNECT, null -> {
-                if (intent?.action == ACTION_RECONNECT) stopTunnel(handover = true)
+            // Android starts an always-on VPN with SERVICE_INTERFACE.
+            ACTION_CONNECT, ACTION_RECONNECT, SERVICE_INTERFACE, null -> {
+                val reconnect = intent?.action == ACTION_RECONNECT
+                if (reconnect) stopTunnel(handover = true)
                 beginForeground()
-                if (session?.isActive != true || intent?.action == ACTION_RECONNECT) {
+                if (reconnect || session?.isActive != true) {
                     latestStartId = startId
-                    session = scope.launch {
-                        engineMutex.withLock {
-                            // The session this one replaces has ended, so a later end is not a handover.
-                            handover = false
-                            try {
-                                currentProfileId = null
-                                val data = if (intent?.action == null) vault.data.first() else null
-                                if (data != null && vault.unreadable.value) {
-                                    publish(TunnelState.Failed(null, getString(R.string.error_data_read)))
-                                    return@withLock
-                                }
-                                val profile = data?.server ?: intent?.toProfile()
-                                if (data != null && profile == null) {
-                                    publish(TunnelState.Failed(null, getString(R.string.error_always_on_profile)))
-                                    return@withLock
-                                }
-                                val routing = data?.routing ?: intent?.toRouting()
-                                runTunnel(profile, routing)
-                            } catch (cancelled: CancellationException) {
-                                throw cancelled
-                            } catch (error: Exception) {
-                                log.warn("tunnel failed", error)
-                                publish(
-                                    TunnelState.Failed(currentProfileId, getString(R.string.error_unexpected))
-                                )
-                            } finally {
-                                withContext(NonCancellable) {
-                                    releaseResources()
-                                    if (TunnelStatus.state.value !is TunnelState.Failed) {
-                                        publish(
-                                            TunnelState.Disconnected
-                                        )
-                                    }
-                                    finishSession(startId)
-                                }
-                            }
-                        }
-                    }
+                    session = scope.launch { engineMutex.withLock { runSession(startId) } }
                 }
             }
 
@@ -162,6 +126,26 @@ class PortlVpnService : VpnService() {
             else -> stopSelf(startId)
         }
         return START_NOT_STICKY
+    }
+
+    private suspend fun runSession(startId: Int) {
+        // The session this one replaces has ended, so a later end is not a handover.
+        handover = false
+        currentProfileId = null
+        try {
+            runTunnel()
+        } catch (cancelled: CancellationException) {
+            throw cancelled
+        } catch (error: Exception) {
+            log.warn("tunnel failed", error)
+            publish(TunnelState.Failed(currentProfileId, getString(R.string.error_unexpected)))
+        } finally {
+            withContext(NonCancellable) {
+                releaseResources()
+                if (TunnelStatus.state.value !is TunnelState.Failed) publish(TunnelState.Disconnected)
+                finishSession(startId)
+            }
+        }
     }
 
     private fun beginForeground() {
@@ -220,11 +204,16 @@ class PortlVpnService : VpnService() {
         super.onDestroy()
     }
 
-    private suspend fun runTunnel(profile: Profile?, routing: Routing?) {
-        if (profile == null || routing == null) {
-            publish(TunnelState.Failed(null, getString(R.string.error_bad_request)))
+    /** Runs the saved server's tunnel until it is stopped. Every start reads it, whoever asked for the start. */
+    private suspend fun runTunnel() {
+        val data = vault.data.first()
+        val profile = data.server
+        if (profile == null) {
+            val reason = if (vault.unreadable.value) R.string.error_data_read else R.string.error_no_server
+            publish(TunnelState.Failed(null, getString(reason)))
             return
         }
+        val routing = data.routing
         currentProfileId = profile.id
         val invalid = ProfileValidation.validate(profile, routing)
         if (invalid != null || prepare(this) != null) {
@@ -597,15 +586,6 @@ class PortlVpnService : VpnService() {
         const val ACTION_RECONNECT = "com.bekti.portl.RECONNECT"
         const val ACTION_CONNECT = "com.bekti.portl.CONNECT"
         const val ACTION_DISCONNECT = "com.bekti.portl.DISCONNECT"
-        const val EXTRA_ID = "id"
-        const val EXTRA_NAME = "name"
-        const val EXTRA_DOMAIN = "domain"
-        const val EXTRA_PUBLIC_KEY = "publicKey"
-        const val EXTRA_TRANSPORT = "transport"
-        const val EXTRA_RESOLVER = "resolver"
-        const val EXTRA_NETWORK_DNS = "network_dns"
-        const val EXTRA_ROUTING_MODE = "routingMode"
-        const val EXTRA_PACKAGES = "packages"
 
         private const val CHANNEL = "vpn"
         private const val NOTIFICATION_ID = 1
@@ -617,25 +597,5 @@ class PortlVpnService : VpnService() {
         private const val HANDSHAKE_TIMEOUT_MILLIS = 15_000
         private const val LOCAL_PORT_ATTEMPTS = 3
         private const val MAX_HEV_LOG_BYTES = 1_000_000L
-
-        private fun Intent.toProfile(): Profile? {
-            val transport = getStringExtra(EXTRA_TRANSPORT)
-                ?.let { runCatching { Transport.valueOf(it) }.getOrNull() } ?: return null
-            return Profile(
-                id = getStringExtra(EXTRA_ID) ?: return null,
-                name = getStringExtra(EXTRA_NAME) ?: return null,
-                domain = getStringExtra(EXTRA_DOMAIN) ?: return null,
-                publicKey = getStringExtra(EXTRA_PUBLIC_KEY) ?: return null,
-                transport = transport,
-                resolver = getStringExtra(EXTRA_RESOLVER) ?: return null,
-                useNetworkDns = getBooleanExtra(EXTRA_NETWORK_DNS, false)
-            )
-        }
-
-        private fun Intent.toRouting(): Routing? {
-            val mode = getStringExtra(EXTRA_ROUTING_MODE)
-                ?.let { runCatching { Routing.Mode.valueOf(it) }.getOrNull() } ?: return null
-            return Routing(mode, getStringArrayExtra(EXTRA_PACKAGES)?.toSet() ?: emptySet())
-        }
     }
 }

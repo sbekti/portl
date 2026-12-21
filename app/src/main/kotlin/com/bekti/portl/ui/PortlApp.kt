@@ -222,11 +222,7 @@ fun PortlApp() {
                             profile != null && runCatching { vault.saveProfile(profile.using(route)) }
                                 .onFailure { log.warn("saving the route failed", it) }.isSuccess
                         },
-                        onReconnect = {
-                            data?.let { current ->
-                                current.server?.let { tunnels.connect(it, current.routing, reconnect = true) }
-                            }
-                        },
+                        onReconnect = { data?.server?.let { tunnels.connect(it, reconnect = true) } },
                         onBack = onBack
                     )
 

@@ -46,7 +46,6 @@ import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.bekti.portl.R
 import com.bekti.portl.data.AppData
 import com.bekti.portl.data.ProfileValidation
-import com.bekti.portl.data.Routing
 import com.bekti.portl.ui.components.TooltipIconButton
 import com.bekti.portl.ui.rememberConnect
 import com.bekti.portl.vpn.SessionStats
@@ -78,9 +77,8 @@ fun HomeScreen(
     }
     val connect = rememberConnect(
         server = data?.server,
-        routing = data?.routing ?: Routing(),
         loaded = data != null,
-        onConnect = { profile, routing, retry -> controller.connect(profile, routing, retry) },
+        onConnect = { profile, retry -> controller.connect(profile, retry) },
         onDenied = ::show
     )
     fun start(retry: Boolean) {

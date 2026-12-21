@@ -6,7 +6,6 @@ import android.content.ContextWrapper
 import android.content.Intent
 import androidx.test.core.app.ApplicationProvider
 import com.bekti.portl.data.Profile
-import com.bekti.portl.data.Routing
 import org.junit.After
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
@@ -30,8 +29,8 @@ class TunnelControllerBehaviorTest {
     @Test fun duplicateConnectDoesNotReplaceActiveRequest() {
         val context = RecordingContext()
         val controller = TunnelController(context)
-        assertTrue(controller.connect(Profile(id = "first"), Routing()))
-        assertFalse(controller.connect(Profile(id = "second"), Routing()))
+        assertTrue(controller.connect(Profile(id = "first")))
+        assertFalse(controller.connect(Profile(id = "second")))
         assertEquals("first", controller.state.value.activeProfileId)
         assertEquals(1, context.starts)
     }
@@ -39,7 +38,7 @@ class TunnelControllerBehaviorTest {
     @Test fun delayedReconnectCannotRestartADisconnectedTunnel() {
         val context = RecordingContext()
         val controller = TunnelController(context)
-        assertFalse(controller.connect(Profile(id = "old"), Routing(), reconnect = true))
+        assertFalse(controller.connect(Profile(id = "old"), reconnect = true))
         assertEquals(0, context.starts)
     }
 
@@ -47,14 +46,14 @@ class TunnelControllerBehaviorTest {
         val profile = Profile(id = "active")
         TunnelStatus.set(TunnelState.Connecting(profile, alwaysOn = true))
         val controller = TunnelController(RecordingContext())
-        assertTrue(controller.connect(profile, Routing(), reconnect = true))
+        assertTrue(controller.connect(profile, reconnect = true))
         assertTrue(controller.state.value.controlledBySystem)
     }
 
     @Test fun startFailureReleasesReservationAndReportsFailure() {
         val context = RecordingContext(fail = true)
         val controller = TunnelController(context)
-        assertFalse(controller.connect(Profile(id = "first"), Routing()))
+        assertFalse(controller.connect(Profile(id = "first")))
         assertTrue(controller.state.value is TunnelState.Failed)
     }
 

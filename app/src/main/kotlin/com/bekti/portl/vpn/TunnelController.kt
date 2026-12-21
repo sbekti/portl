@@ -4,7 +4,6 @@ import android.content.Context
 import android.content.Intent
 import com.bekti.portl.R
 import com.bekti.portl.data.Profile
-import com.bekti.portl.data.Routing
 import com.bekti.portl.data.Vault
 import com.bekti.portl.diag.Logger
 import kotlinx.coroutines.flow.StateFlow
@@ -12,8 +11,7 @@ import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.withTimeoutOrNull
 
 /**
- * Starts and stops the tunnel service. It carries the request in the intent, so no binding
- * is needed. The controller reserves the connecting state synchronously; the service owns
+ * Starts and stops the tunnel service, which connects the saved server. The controller reserves the connecting state synchronously; the service owns
  * later transitions through [TunnelStatus].
  */
 class TunnelController(private val context: Context) {
@@ -21,7 +19,7 @@ class TunnelController(private val context: Context) {
 
     val state: StateFlow<TunnelState> = TunnelStatus.state
 
-    fun connect(profile: Profile, routing: Routing, reconnect: Boolean = false): Boolean {
+    fun connect(profile: Profile, reconnect: Boolean = false): Boolean {
         val current = state.value
         val active = current is TunnelState.Connecting || current is TunnelState.Connected
         if (current is TunnelState.Disconnecting) return false
@@ -29,15 +27,6 @@ class TunnelController(private val context: Context) {
         if (reconnect && (!active || current.activeProfileId != profile.id)) return false
         val intent = Intent(context, PortlVpnService::class.java)
             .setAction(if (reconnect) PortlVpnService.ACTION_RECONNECT else PortlVpnService.ACTION_CONNECT)
-            .putExtra(PortlVpnService.EXTRA_ID, profile.id)
-            .putExtra(PortlVpnService.EXTRA_NAME, profile.name)
-            .putExtra(PortlVpnService.EXTRA_DOMAIN, profile.domain)
-            .putExtra(PortlVpnService.EXTRA_PUBLIC_KEY, profile.publicKey)
-            .putExtra(PortlVpnService.EXTRA_TRANSPORT, profile.transport.name)
-            .putExtra(PortlVpnService.EXTRA_RESOLVER, profile.resolver)
-            .putExtra(PortlVpnService.EXTRA_NETWORK_DNS, profile.useNetworkDns)
-            .putExtra(PortlVpnService.EXTRA_ROUTING_MODE, routing.mode.name)
-            .putExtra(PortlVpnService.EXTRA_PACKAGES, routing.packages.toTypedArray())
         TunnelStatus.set(TunnelState.Connecting(profile, alwaysOn = current.controlledBySystem))
         try {
             context.startForegroundService(intent)

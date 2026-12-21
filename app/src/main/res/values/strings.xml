@@ -58,7 +58,6 @@
     <string name="notification_channel">Connection status</string>
     <string name="notification_connecting">Connecting to %1$s</string>
     <string name="notification_connected">Connected to %1$s</string>
-    <string name="error_bad_request">Couldn\'t connect. Open Portl and try again.</string>
     <string name="error_permission_revoked">Portl needs VPN permission. Tap Connect and allow it.</string>
     <string name="error_only_missing">None of the apps you picked are installed.</string>
     <string name="error_dnstt_start">The tunnel couldn\'t start.</string>
@@ -129,7 +128,7 @@
     <string name="view_logs">View logs</string>
     <string name="error_local_permission">To use a DNS server on your local network, allow Portl local network access in Android settings, then try again.</string>
     <string name="error_routing_save">Couldn\'t save your app choices. Try again.</string>
-    <string name="error_always_on_profile">Add a server before turning on Always-on VPN.</string>
+    <string name="error_no_server">Add a server in Portl before connecting.</string>
     <string name="server">Server</string>
     <string name="server_summary">Tunnel domain, key, and DNS server</string>
     <string name="logs_summary">See what happened while connecting</string>

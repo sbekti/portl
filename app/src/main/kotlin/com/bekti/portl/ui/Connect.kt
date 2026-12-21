@@ -19,7 +19,6 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.platform.LocalContext
 import com.bekti.portl.R
 import com.bekti.portl.data.Profile
-import com.bekti.portl.data.Routing
 import com.bekti.portl.data.Transport
 import java.net.InetAddress
 import java.net.URI
@@ -34,8 +33,7 @@ private enum class ConnectStep { Consent, Connect }
 @Composable
 fun rememberConnect(
     server: Profile?,
-    routing: Routing,
-    onConnect: (Profile, Routing, Boolean) -> Unit,
+    onConnect: (Profile, Boolean) -> Unit,
     onDenied: (Int) -> Unit,
     loaded: Boolean = true
 ): (Profile, Boolean) -> Unit {
@@ -45,7 +43,6 @@ fun rememberConnect(
     var reconnect by rememberSaveable { mutableStateOf(false) }
     var pendingId by rememberSaveable { mutableStateOf<String?>(null) }
     var step by rememberSaveable { mutableStateOf<ConnectStep?>(null) }
-    val currentRouting by rememberUpdatedState(routing)
     val currentConnect by rememberUpdatedState(onConnect)
     val currentDenied by rememberUpdatedState(onDenied)
 
@@ -88,7 +85,7 @@ fun rememberConnect(
 
             ConnectStep.Connect -> {
                 clear()
-                currentConnect(profile, currentRouting, reconnect)
+                currentConnect(profile, reconnect)
             }
 
             null -> Unit
