@@ -19,7 +19,7 @@ Requirements:
 Download the APK from GitHub Releases and install it:
 
 ```sh
-adb install -r portl-0.1.0.apk
+adb install -r portl-0.2.0.apk
 ```
 
 Android will warn that the app is from an unknown source. Allow installs from your file
@@ -29,7 +29,7 @@ The APK is signed with the Portl key. Check the signing certificate before insta
 an update:
 
 ```sh
-apksigner verify --print-certs portl-0.1.0.apk
+apksigner verify --print-certs portl-0.2.0.apk
 ```
 
 SHA-256: `94:3e:ed:3f:99:e0:8f:2e:58:5b:a3:73:7f:35:e3:f5:35:41:ef:0e:2e:f4:39:ff:7f:e5:73:cf:1e:f5:79:0c`
@@ -38,7 +38,7 @@ Updates must be signed with the same key. If the fingerprint changes, do not ins
 update.
 
 To check that an APK was built from this repository by its release workflow, run
-`gh attestation verify portl-0.1.0.apk -R sbekti/portl`.
+`gh attestation verify portl-0.2.0.apk -R sbekti/portl`.
 
 ## Use
 
@@ -118,7 +118,7 @@ scripts/deploy
 ```
 
 CI builds the release APK with a throwaway key on every push to `main` and every pull
-request, and keeps it as a build artifact. Pushing a tag such as `v0.1.0` that matches
+request, and keeps it as a build artifact. Pushing a tag such as `v0.2.0` that matches
 `versionName` publishes a release signed with the Portl key. CI reads the key from the
 `SIGNING_KEY` (the base64 `signing.p12`) and `SIGNING_PASSWORD` secrets of the `release`
 environment, which only `v*` tags can use. It checks the APK's certificate against the
