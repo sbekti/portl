@@ -124,7 +124,6 @@ private fun CheckRow(check: Check, inUse: Boolean, onUse: (Route) -> Unit) {
     val description = listOfNotNull(name, stringResource(check.status.word), detail).joinToString(", ")
     val usable = check.route != null && check.status is CheckStatus.Passed
     ListItem(
-        headlineContent = { Text(name) },
         supportingContent = detail?.let { { Text(it) } },
         leadingContent = { StatusIcon(check.status) },
         trailingContent = when {
@@ -141,13 +140,15 @@ private fun CheckRow(check: Check, inUse: Boolean, onUse: (Route) -> Unit) {
             }
 
             usable -> {
-                { TextButton(onClick = { check.route?.let(onUse) }) { Text(stringResource(R.string.diag_use)) } }
+                { TextButton(onClick = { onUse(check.route) }) { Text(stringResource(R.string.diag_use)) } }
             }
 
             else -> null
         },
         modifier = Modifier.semantics(mergeDescendants = true) { contentDescription = description }
-    )
+    ) {
+        Text(name)
+    }
 }
 
 /** Shape tells the states apart, so the result does not depend on color alone. */
